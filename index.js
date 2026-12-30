@@ -1,0 +1,40 @@
+const express = require('express');
+const {connectToMongoDB} = require("./connect");
+const urlRoute = require ('./routes/url');
+const URL = require('./models/url');
+const app = express();
+const PORT = 5500;
+
+app.use(express.json());
+
+connectToMongoDB('mongodb://localhost:27017/urlShortner')
+.then(() => {
+    console.log("Mongodb connected");
+}).catch((err) => {
+    console.error("MongoDB connection failed:", err);
+});
+
+
+app.use ('/url' ,urlRoute);
+
+app.get('/:shortID', async (req, res) => {
+    const shortID = req.params.shortID;
+    const entry = await URL.findOneAndUpdate(
+        { shortId: shortID },
+        {
+            $push: {
+                VisitHistory: {
+                    timestamp: Date.now()
+                }
+            }
+        },
+        { new: true }
+    );
+
+    if (!entry) return res.status(404).json({ error: 'Short URL not found' });
+    return res.redirect(entry.redirectURL);
+});
+app.listen(PORT , () => {
+    console.log(`server is running on port ${PORT}`);
+});
+
