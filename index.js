@@ -1,20 +1,22 @@
+require ("dotenv").config();
+const PORT = process.env.PORT || 5500;
+
 const express = require('express');
 const {connectToMongoDB} = require("./connect");
 const urlRoute = require ('./routes/url');
 const URL = require('./models/url');
+const { connect } = require('mongoose');
 const app = express();
-const PORT = 5500;
 
+
+
+
+//middleware
 app.use(express.json());
 
-connectToMongoDB('mongodb://localhost:27017/urlShortner')
-.then(() => {
-    console.log("Mongodb connected");
-}).catch((err) => {
-    console.error("MongoDB connection failed:", err);
-});
 
 
+//routes
 app.use ('/url' ,urlRoute);
 
 app.get('/:shortID', async (req, res) => {
@@ -34,7 +36,17 @@ app.get('/:shortID', async (req, res) => {
     if (!entry) return res.status(404).json({ error: 'Short URL not found' });
     return res.redirect(entry.redirectURL);
 });
-app.listen(PORT , () => {
-    console.log(`server is running on port ${PORT}`);
+
+//database connection and server startup
+connectToMongoDB(process.env.MONGO_URL).then(() => {
+    console.log("Mongodb connected");
+
+    app.listen(PORT ,() =>{
+        console.log(`server is running on port ${PORT}`);
+    });
+
+}).catch((err) => {
+    console.error("MongoDB connection failed:", err);
+    process.exit(1);
 });
 
